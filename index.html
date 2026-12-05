@@ -74,6 +74,8 @@ button:active{transform:scale(.97)}
 .who.has-photo{flex-wrap:nowrap;gap:18px;margin:14px 0}
 .who.has-photo #photo{flex:none;width:clamp(112px,34vw,170px);height:auto;aspect-ratio:1;margin:6px}
 .who.has-photo h1{font-size:clamp(2rem,9vw,3.6rem);line-height:1.5;text-align:start}
+#player{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;background:#06231e;color:#f0cd83;border:2px solid #dcb467;border-radius:999px;padding:8px 18px;box-shadow:0 6px 18px #0006}
+footer{padding-bottom:96px!important}
 </style>
 </head>
 <body>
@@ -129,6 +131,9 @@ button:active{transform:scale(.97)}
     <p style="margin:0" dir="ltr">© <span id="year">2026</span> Hozayfa Kayatye. All rights reserved.</p>
   </div>
 </footer>
+
+<audio id="quran-audio" loop preload="none" src="https://cdn.mp3quran.net/download/audio/mishary-alafasy/r1/002.mp3"></audio>
+<button id="player" type="button" aria-pressed="false">▶ سورة البقرة</button>
 
 <script>
 /* ===== غيّر البيانات من هنا ===== */
@@ -283,6 +288,31 @@ document.querySelectorAll("#s-dua .card").forEach(c => {
   c.append(b);
 });
 show("tasbih"); draw();
+
+/* تلاوة الخلفية: سورة البقرة بصوت مشاري العفاسي (تتكرر تلقائيًا) */
+const audio = $("#quran-audio"), player = $("#player"), POS = "sadaqa:audio-pos";
+let stoppedByUser = false;
+const play = () => audio.play().catch(() => {});
+const label = () => { const on = !audio.paused; player.textContent = on ? "❚❚ إيقاف التلاوة" : "▶ سورة البقرة"; player.setAttribute("aria-pressed", on); };
+audio.onplay = audio.onpause = label;
+audio.onerror = () => player.textContent = "تعذر تشغيل التلاوة، اضغط للمحاولة";
+audio.addEventListener("loadedmetadata", () => {
+  try { const t = Number(localStorage.getItem(POS)); if (t > 0 && t < audio.duration - 5) audio.currentTime = t; } catch (e) {}
+}, { once: true });
+let last = 0;
+audio.ontimeupdate = () => { if (Math.abs(audio.currentTime - last) > 5) { last = audio.currentTime; try { localStorage.setItem(POS, last); } catch (e) {} } };
+player.onclick = () => {
+  if (audio.paused) { stoppedByUser = false; if (audio.error) audio.load(); play(); }
+  else { stoppedByUser = true; audio.pause(); }
+};
+/* المتصفحات تمنع التشغيل التلقائي بالصوت، فيبدأ مع أول لمسة */
+const firstTouch = e => {
+  if (e.target === player) return;
+  if (!stoppedByUser && audio.paused) play();
+};
+document.addEventListener("click", firstTouch, { once: true });
+document.addEventListener("keydown", firstTouch, { once: true });
+play();
 </script>
 </body>
 </html>
